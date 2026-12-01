@@ -1,0 +1,17 @@
+{
+  "name": "Carrom",
+  "short_name": "Carrom",
+  "description": "A smooth, offline Carrom board game with a computer opponent, two-player and practice modes.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f2ea",
+  "theme_color": "#7a4a24",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
