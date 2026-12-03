@@ -2,7 +2,7 @@
 
 **Aim. Flick. Pocket.** A smooth, touch-first Carrom board game that runs in any modern browser, installs like an app and works fully offline.
 
-![Version](https://img.shields.io/badge/version-1.2.0-c0502a)
+![Version](https://img.shields.io/badge/version-1.2.1-c0502a)
 ![License](https://img.shields.io/badge/license-MIT-3a8f55)
 ![PWA](https://img.shields.io/badge/PWA-installable-5a0fc8)
 ![Offline](https://img.shields.io/badge/offline-ready-1a7f9f)

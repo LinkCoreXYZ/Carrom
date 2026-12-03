@@ -1,5 +1,5 @@
 /* Carrom service worker: precache everything, serve from cache first, refresh in the background. */
-const CACHE = 'carrom-v1.2.0';
+const CACHE = 'carrom-v1.2.1';
 const FILES = [
   './', './index.html', './manifest.json',
   './css/style.css',
