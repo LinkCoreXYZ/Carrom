@@ -28,16 +28,14 @@
 
     <div class="play" id="play">
       <div class="stage" id="stage">
-        <aside class="tray" id="tray-top" aria-label="Opponent progress"></aside>
         <div class="board-wrap" id="board-wrap">
           <canvas id="board" aria-label="Carrom board"></canvas>
           <div class="toast" id="toast" role="status" aria-live="polite"></div>
         </div>
-        <aside class="tray" id="tray-bottom" aria-label="Your progress"></aside>
       </div>
-
       <div class="status" id="status" role="status"></div>
     </div>
+    <div class="score-line" id="score-line" aria-label="Score"></div>
 
     <div class="modal" id="pause" role="dialog" aria-modal="true" aria-labelledby="pause-title">
       <div class="sheet">
@@ -103,6 +101,13 @@
           <button data-v="practice"><b>Practice</b><span>Clear the board solo</span></button>
         </div>
       </div>
+      <div class="field" id="row-rules">
+        <label>Game mode</label>
+        <div class="mode-cards" id="seg-rules">
+          <button data-v="classic" class="on"><b>Classic</b><span>Black &amp; White &middot; pocket your own colour, win the Queen</span></button>
+          <button data-v="freestyle"><b>Freestyle</b><span>Pocket any coin &middot; White 20, Black 10, Queen 50</span></button>
+        </div>
+      </div>
       <div class="field" id="row-diff">
         <label>Difficulty</label>
         <div class="seg" id="seg-diff">
@@ -125,8 +130,12 @@
     <header class="bar"><button class="icon-btn" data-back aria-label="Back"><i class="arrow-left"></i></button><h2>How to Play</h2></header>
     <div class="scroll"><div class="page prose">
       <div class="card pad">
+        <h3>The board</h3>
+        <p>Carrom is played with <b>19 coins</b>: <b>9 white</b>, <b>9 black</b> and <b>1 red Queen</b>, plus one <b>striker</b> you flick. Four pockets sit in the corners.</p>
+      </div>
+      <div class="card pad">
         <h3>Goal</h3>
-        <p>Pocket all <b>9 coins of your colour</b> before your opponent does. The red <b>Queen</b> is worth 3 bonus points.</p>
+        <p><b>Classic:</b> pocket all <b>9 coins of your colour</b> before your opponent does; the Queen is worth 3 bonus points.<br><b>Freestyle:</b> pocket any coin for points and be first past 160.</p>
       </div>
       <div class="card pad">
         <h3>Taking a shot</h3>
@@ -149,11 +158,11 @@
         </ul>
       </div>
       <div class="card pad">
-        <h3>Modes</h3>
+        <h3>Game modes</h3>
         <ul>
-          <li><b>vs Computer</b> &mdash; Easy, Medium or Hard. White always breaks.</li>
-          <li><b>Two Players</b> &mdash; pass the device; the board turns to face whoever is shooting.</li>
-          <li><b>Practice</b> &mdash; clear every coin in as few shots as you can.</li>
+          <li><b>Classic</b> &mdash; the standard rules above: your own colour, Queen cover, foul returns a coin.</li>
+          <li><b>Freestyle</b> &mdash; any coin counts: White 20, Black 10, Queen 50. Keep shooting while you score. A foul costs you 10 points and returns the coins. First over 160 (or the most when the board is clear) wins.</li>
+          <li><b>vs Computer</b> &mdash; Easy, Medium or Hard. <b>Two Players</b> &mdash; pass the device. <b>Practice</b> &mdash; clear the board in as few shots as you can.</li>
         </ul>
       </div>
     </div></div>
@@ -220,7 +229,7 @@
       <div class="about-hero">
         <img class="menu-logo" src="icon-192.png" alt="" width="96" height="96">
         <h1 class="brand sm">CARROM</h1>
-        <p class="muted">Version 1.1.0</p>
+        <p class="muted">Version 1.2.0</p>
       </div>
       <div class="card pad left prose">
         <h3>About the game</h3>
@@ -234,7 +243,7 @@
         <dl class="plain">
           <dt>Developer</dt><dd>Tasmon Islam</dd>
           <dt>Contact</dt><dd><a href="mailto:tasmon@outlook.com">tasmon@outlook.com</a></dd>
-          <dt>Version</dt><dd>1.1.0</dd>
+          <dt>Version</dt><dd>1.2.0</dd>
           <dt>Licence</dt><dd>MIT</dd>
           <dt>Offline</dt><dd>Works without internet</dd>
         </dl>
