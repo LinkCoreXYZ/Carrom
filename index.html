@@ -26,21 +26,17 @@
       <div class="g-spacer"></div>
     </header>
 
-    <div class="card player" id="card-top"></div>
-
-    <div class="board-wrap" id="board-wrap">
-      <canvas id="board" aria-label="Carrom board"></canvas>
-      <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    </div>
-
-    <div class="card player" id="card-bottom"></div>
-
-    <div class="controls">
-      <div class="status" id="status"></div>
-      <div class="slide-row" id="striker-row">
-        <span class="slide-label">Striker</span>
-        <input type="range" id="striker-slider" min="0" max="1000" value="500" aria-label="Move striker along the baseline">
+    <div class="play" id="play">
+      <div class="stage" id="stage">
+        <aside class="tray" id="tray-top" aria-label="Opponent progress"></aside>
+        <div class="board-wrap" id="board-wrap">
+          <canvas id="board" aria-label="Carrom board"></canvas>
+          <div class="toast" id="toast" role="status" aria-live="polite"></div>
+        </div>
+        <aside class="tray" id="tray-bottom" aria-label="Your progress"></aside>
       </div>
+
+      <div class="status" id="status" role="status"></div>
     </div>
 
     <div class="modal" id="pause" role="dialog" aria-modal="true" aria-labelledby="pause-title">
@@ -135,8 +131,8 @@
       <div class="card pad">
         <h3>Taking a shot</h3>
         <ol>
-          <li>Slide the <b>striker</b> along your baseline with the slider (or &larr; &rarr; keys).</li>
-          <li><b>Drag</b> anywhere on the board, pulling <b>away</b> from where you want to shoot, like a slingshot. A longer pull is a harder flick.</li>
+          <li><b>Drag the striker</b> sideways along your baseline to position it (or use the &larr; &rarr; keys).</li>
+          <li><b>Pull back</b> anywhere on the board, away from where you want to shoot, like a slingshot. A longer pull is a harder flick.</li>
           <li><b>Release</b> to shoot. Drag back to nothing to cancel.</li>
         </ol>
         <p class="muted">Desktop keys: <kbd>A</kbd>/<kbd>D</kbd> turn, <kbd>W</kbd>/<kbd>S</kbd> power, <kbd>Space</kbd> shoot.</p>
@@ -221,15 +217,26 @@
   <section id="about" class="screen" aria-label="About">
     <header class="bar"><button class="icon-btn" data-back aria-label="Back"><i class="arrow-left"></i></button><h2>About</h2></header>
     <div class="scroll"><div class="page about">
-      <img class="menu-logo" src="icon-192.png" alt="" width="96" height="96">
-      <h1 class="brand sm">CARROM</h1>
-      <p class="muted">Version 1.0.0</p>
+      <div class="about-hero">
+        <img class="menu-logo" src="icon-192.png" alt="" width="96" height="96">
+        <h1 class="brand sm">CARROM</h1>
+        <p class="muted">Version 1.1.0</p>
+      </div>
+      <div class="card pad left prose">
+        <h3>About the game</h3>
+        <p>Carrom is a classic tabletop game of skill, loved across South Asia and around the world. Players flick a heavy striker across a square wooden board to sink their coins into the four corner pockets, and the red Queen is the big prize.</p>
+      </div>
+      <div class="card pad left prose">
+        <h3>A fan-made recreation</h3>
+        <p>This is an independent, fan-made recreation of the traditional board game, made for WebOS. It is not affiliated with or endorsed by any board maker or federation.</p>
+      </div>
       <div class="card pad left">
-        <p>A quick, tactile take on the classic flick-and-pocket board game. Play the computer, a friend on the same device, or practise alone. Everything works offline.</p>
-        <dl>
+        <dl class="plain">
           <dt>Developer</dt><dd>Tasmon Islam</dd>
           <dt>Contact</dt><dd><a href="mailto:tasmon@outlook.com">tasmon@outlook.com</a></dd>
+          <dt>Version</dt><dd>1.1.0</dd>
           <dt>Licence</dt><dd>MIT</dd>
+          <dt>Offline</dt><dd>Works without internet</dd>
         </dl>
       </div>
     </div></div>

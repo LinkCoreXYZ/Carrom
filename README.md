@@ -2,7 +2,7 @@
 
 **Aim. Flick. Pocket.** A smooth, touch-first Carrom board game that runs in any modern browser, installs like an app and works fully offline.
 
-![Version](https://img.shields.io/badge/version-1.0.0-c0502a)
+![Version](https://img.shields.io/badge/version-1.1.0-c0502a)
 ![License](https://img.shields.io/badge/license-MIT-3a8f55)
 ![PWA](https://img.shields.io/badge/PWA-installable-5a0fc8)
 ![Offline](https://img.shields.io/badge/offline-ready-1a7f9f)
@@ -23,6 +23,7 @@
 
 - 🎨 3 colour themes (Classic, Ocean, Forest) with light, dark and system modes
 - 🔊 Synthesised sound effects and calm background music, with separate volumes and vibration
+- 📈 Live progress trays beside the board: coins left, turn and Queen status
 - 💾 Autosave: **Continue** picks up exactly where you left off
 - 📊 Statistics: wins, streaks, coins, queens, fouls and your practice record
 - 📱 Phone-first controls that also work with mouse and keyboard
@@ -30,8 +31,8 @@
 
 ## 🎮 How to play
 
-1. Slide the striker along your baseline.
-2. Drag away from where you want to shoot, like a slingshot, and release.
+1. Drag the striker sideways along your baseline.
+2. Pull back anywhere on the board, like a slingshot, and release to shoot.
 3. Pocket your 9 coins and win the red Queen (3 bonus points) before your opponent.
 
 **Rules in short**
