@@ -99,6 +99,14 @@
     aim.angle = pl.side === 'bottom' ? -Math.PI / 2 : Math.PI / 2;
     aim.power = 0.5;
     plan = null; tween = null;
+    if (!pl.ai && E.strikerBlocked(world, strikerX, strikerY)) {      // start from the nearest free spot
+      for (var d = 8; d <= E.BASE_MAX - E.BASE_MIN; d += 8) {
+        var c1 = strikerX + d, c2 = strikerX - d;
+        if (c1 <= E.BASE_MAX && !E.strikerBlocked(world, c1, strikerY)) { strikerX = c1; break; }
+        if (c2 >= E.BASE_MIN && !E.strikerBlocked(world, c2, strikerY)) { strikerX = c2; break; }
+      }
+    }
+    lastBlocked = E.strikerBlocked(world, strikerX, strikerY);
     save();
     if (pl.ai) {
       phase = 'ai';
@@ -276,7 +284,9 @@
       striker: showStriker() ? { x: strikerX, y: strikerY } : null,
       blocked: phase === 'place' && E.strikerBlocked(world, strikerX, strikerY),
       aim: aim.on ? { on: true, angle: aim.angle, power: aim.power, trace: aim.trace, guide: aim.guide } : null,
-      fx: fx, now: nowMs()
+      fx: fx, now: nowMs(),
+      off: phase === 'moving' ? acc : 0,                       // draw between physics steps for smooth motion
+      hint: phase === 'place' && !drag && !paused
     });
   }
 
@@ -286,18 +296,28 @@
     return !paused && phase === 'place' && st && !curPlayer().ai && Math.abs(rot - rotTarget) < 0.06;
   }
 
+  var GRAB = 64;                 // how close a touch must start to the striker to drag it sideways
+  var lastBlocked = false;
+
   function pDown(e) {
     if (!canAim()) return;
     e.preventDefault();
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     var p = R.toWorld(e.clientX, e.clientY);
-    drag = { id: e.pointerId, x0: p.x, y0: p.y };
+    var near = Math.abs(p.y - strikerY) < GRAB && Math.abs(p.x - strikerX) < GRAB;
+    drag = { id: e.pointerId, x0: p.x, y0: p.y, sx0: strikerX, mode: near ? 'pending' : 'aim' };
     aim.on = false;
   }
 
   function pMove(e) {
     if (!drag || e.pointerId !== drag.id) return;
     var p = R.toWorld(e.clientX, e.clientY);
+    if (drag.mode === 'pending') {
+      var mx = p.x - drag.x0, my = p.y - drag.y0;
+      if (Math.hypot(mx, my) < 9) return;
+      drag.mode = Math.abs(mx) > Math.abs(my) * 1.1 ? 'move' : 'aim';   // sideways = slide, otherwise = pull back
+    }
+    if (drag.mode === 'move') { setStrikerX(drag.sx0 + (p.x - drag.x0)); return; }
     var vx = drag.x0 - p.x, vy = drag.y0 - p.y, L = Math.hypot(vx, vy);
     if (L < 7) { aim.on = false; aim.power = 0; return; }
     aim.angle = Math.atan2(vy, vx);
@@ -308,11 +328,13 @@
 
   function pUp(e) {
     if (!drag || e.pointerId !== drag.id) return;
+    var mode = drag.mode;
     drag = null;
+    if (mode === 'move') { emitHud(); return; }
     if (aim.on && aim.power > 0.04 && canAim()) {
       if (E.strikerBlocked(world, strikerX, strikerY)) {
         aim.on = false;
-        if (hooks.onToast && nowMs() - blockedToastAt > 800) { blockedToastAt = nowMs(); hooks.onToast('Striker is blocked — slide it to a free spot', 'bad'); }
+        if (hooks.onToast && nowMs() - blockedToastAt > 800) { blockedToastAt = nowMs(); hooks.onToast('Striker is blocked \u2014 slide it to a free spot', 'bad'); }
         Snd.play('foul');
         return;
       }
@@ -344,8 +366,8 @@
     if (!st || phase !== 'place') return;
     strikerX = clamp(x, E.BASE_MIN, E.BASE_MAX);
     if (aim.on) updateTrace();
-    emitStriker();
-    emitHud();
+    var bl = E.strikerBlocked(world, strikerX, strikerY);
+    if (bl !== lastBlocked) { lastBlocked = bl; emitHud(); }
   }
   function setStrikerNorm(n) {
     var x = E.BASE_MIN + clamp(n, 0, 1) * (E.BASE_MAX - E.BASE_MIN);
@@ -364,11 +386,11 @@
     var out = { mode: st.mode, difficulty: st.difficulty, phase: phase, cards: [], status: '', canMove: false, norm: strikerNorm(), turnName: curPlayer().name };
     if (st.mode === 'practice') {
       var left = world.bodies.filter(function (b) { return b.kind !== 'striker'; }).length;
-      out.cards = [null, { practice: true, left: left, shots: st.shots, penalty: st.penalty }];
+      out.cards = [{ practice: 'shots', value: st.shots, extra: st.penalty, active: false }, { practice: 'left', value: left, active: true }];
     } else {
       var mk = function (i) {
         var p = st.players[i];
-        return { name: p.name, color: p.color, left: 9 - st.pocketed[p.color], total: 9, queen: st.queen.owner === i ? st.queen.status : '', active: st.turn === i && !st.over };
+        return { name: p.name, short: st.mode === 'cpu' ? (p.ai ? 'CPU' : 'YOU') : 'P' + (i + 1), color: p.color, left: 9 - st.pocketed[p.color], total: 9, queen: st.queen.owner === i ? st.queen.status : '', active: st.turn === i && !st.over };
       };
       var bottom = (st.mode === 'two' && rotTarget > 1) ? 1 : 0;
       out.cards = [mk(1 - bottom), mk(bottom)];
@@ -377,10 +399,10 @@
     out.canMove = phase === 'place';
     if (phase === 'place') {
       var blocked = E.strikerBlocked(world, strikerX, strikerY);
-      var who = st.mode === 'two' ? pl.name + ' — ' : '';
-      out.status = blocked ? 'Striker is blocked — slide it to a free spot'
-        : (st.mode === 'practice' ? 'Drag on the board to aim, release to shoot'
-          : who + (st.mode === 'two' ? 'drag to aim, release to shoot' : 'Your turn — drag to aim, release to shoot'));
+      out.status = blocked ? 'Striker is blocked \u2014 slide it to a free spot'
+        : (st.mode === 'two' ? pl.name + ' \u2014 slide the striker, pull back to shoot'
+          : st.mode === 'cpu' ? 'Your turn \u2014 slide the striker, pull back to shoot'
+            : 'Slide the striker, pull back anywhere to shoot');
       out.blocked = blocked;
     } else if (phase === 'ai' || phase === 'aiMove' || phase === 'aiAim') out.status = 'Computer is thinking…';
     else if (phase === 'moving') out.status = 'Shot in play…';

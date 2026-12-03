@@ -1,12 +1,12 @@
-/* Carrom - renderer: draws the board (cached), coins, striker, aim guide and pocket animations on a canvas. */
+/* Carrom - renderer: cached wooden board, soft-shadowed coins, glass striker, animated aim guide and pocket effects. */
 (function (root) {
   'use strict';
   var E = root.Engine;
-  var S = E.S, FRAME = 46, TOTAL = S + FRAME * 2;
+  var S = E.S, FRAME = 48, TOTAL = S + FRAME * 2;
 
   var canvas = null, ctx = null, stat = null;
-  var dpr = 1, scale = 1, cssSize = 0;
-  var T = {};                       // theme colours (read from CSS variables)
+  var dpr = 1, scale = 1;
+  var T = {};
   var rotNow = 0;
 
   function cssVar(n, d) {
@@ -28,14 +28,14 @@
   }
 
   function init(c) {
-    canvas = c; ctx = c.getContext('2d');
+    canvas = c;
+    ctx = c.getContext('2d');
     refreshTheme();
   }
 
   function resize(size) {
     if (!canvas) return;
-    dpr = Math.min(root.devicePixelRatio || 1, 2.5);
-    cssSize = size;
+    dpr = Math.min(root.devicePixelRatio || 1, 3);
     canvas.style.width = size + 'px';
     canvas.style.height = size + 'px';
     canvas.width = Math.round(size * dpr);
@@ -54,114 +54,27 @@
     g.closePath();
   }
 
-  function buildStatic() {
-    if (!canvas || !canvas.width) return;
-    stat = root.document.createElement('canvas');
-    stat.width = canvas.width; stat.height = canvas.height;
-    var g = stat.getContext('2d');
-    g.setTransform(scale, 0, 0, scale, 0, 0);
-
-    // wooden frame
-    var gr = g.createLinearGradient(0, 0, TOTAL, TOTAL);
-    gr.addColorStop(0, T.frame1); gr.addColorStop(1, T.frame2);
-    rr(g, 0, 0, TOTAL, TOTAL, 30); g.fillStyle = gr; g.fill();
-    g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,0.20)'; rr(g, 3, 3, TOTAL - 6, TOTAL - 6, 28); g.stroke();
-    g.fillStyle = 'rgba(0,0,0,0.38)'; g.fillRect(FRAME - 5, FRAME - 5, S + 10, S + 10);
-
-    // playing surface
-    g.fillStyle = T.surface; g.fillRect(FRAME, FRAME, S, S);
-    var vg = g.createRadialGradient(TOTAL / 2, TOTAL / 2, S * 0.25, TOTAL / 2, TOTAL / 2, S * 0.78);
-    vg.addColorStop(0, 'rgba(255,255,255,0.10)'); vg.addColorStop(1, 'rgba(0,0,0,0.10)');
-    g.fillStyle = vg; g.fillRect(FRAME, FRAME, S, S);
-
-    g.save();
-    g.translate(FRAME, FRAME);
-    g.strokeStyle = T.line; g.fillStyle = T.line; g.lineWidth = 2.2; g.globalAlpha = 0.8;
-
-    // inner border + corner dots
-    g.strokeRect(62, 62, S - 124, S - 124);
-    g.globalAlpha = 0.9; g.fillStyle = T.accent;
-    [[62, 62], [S - 62, 62], [62, S - 62], [S - 62, S - 62]].forEach(function (p) {
-      g.beginPath(); g.arc(p[0], p[1], 11, 0, 7); g.fill();
-    });
-
-    // baselines
-    g.globalAlpha = 0.8; g.strokeStyle = T.line;
-    [E.BASE_OFF, S - E.BASE_OFF].forEach(function (y) {
-      rr(g, E.BASE_MIN - 24, y - 24, E.BASE_MAX - E.BASE_MIN + 48, 48, 24); g.stroke();
-      g.fillStyle = T.accent; g.globalAlpha = 0.9;
-      [E.BASE_MIN, E.BASE_MAX].forEach(function (x) { g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); });
-      g.globalAlpha = 0.8;
-    });
-
-    // centre rings
-    g.strokeStyle = T.line;
-    g.beginPath(); g.arc(S / 2, S / 2, 104, 0, 7); g.stroke();
-    g.beginPath(); g.arc(S / 2, S / 2, 46, 0, 7); g.stroke();
-    g.fillStyle = T.accent; g.globalAlpha = 0.9;
-    g.beginPath(); g.arc(S / 2, S / 2, 9, 0, 7); g.fill();
-    g.globalAlpha = 0.8;
-    for (var a = 0; a < 8; a++) {
-      var an = a * Math.PI / 4 + Math.PI / 8;
-      g.beginPath();
-      g.moveTo(S / 2 + Math.cos(an) * 56, S / 2 + Math.sin(an) * 56);
-      g.lineTo(S / 2 + Math.cos(an) * 96, S / 2 + Math.sin(an) * 96);
-      g.stroke();
-    }
-
-    // corner arrows
-    [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (c) {
-      function P(x, y) { return [c[0] ? S - x : x, c[1] ? S - y : y]; }
-      var p1 = P(92, 92), p2 = P(176, 176), l1 = P(150, 182), l2 = P(182, 150);
-      g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.stroke();
-      g.beginPath(); g.moveTo(l1[0], l1[1]); g.lineTo(p2[0], p2[1]); g.lineTo(l2[0], l2[1]); g.stroke();
-    });
-    g.restore();
-
-    // pockets
-    g.save();
-    g.translate(FRAME, FRAME);
-    E.POCKETS.forEach(function (p) {
-      var rg = g.createRadialGradient(p[0], p[1], 2, p[0], p[1], E.POCKET_R + 4);
-      rg.addColorStop(0, '#000'); rg.addColorStop(0.75, T.pocket); rg.addColorStop(1, T.pocket);
-      g.beginPath(); g.arc(p[0], p[1], E.POCKET_R + 3, 0, 7); g.fillStyle = 'rgba(0,0,0,0.35)'; g.fill();
-      g.beginPath(); g.arc(p[0], p[1], E.POCKET_R, 0, 7); g.fillStyle = rg; g.fill();
-      g.lineWidth = 2.5; g.strokeStyle = 'rgba(255,255,255,0.16)'; g.stroke();
-    });
-    g.restore();
+  function rng(seed) {                       // small deterministic PRNG so the grain never changes
+    var a = seed;
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
   }
 
-  /* ---- coins ---- */
-
-  function drawBody(k, x, y, r, alpha) {
-    var c = ctx;
-    c.save();
-    c.globalAlpha = alpha == null ? 1 : alpha;
-    // shadow
-    c.beginPath(); c.arc(x + 1.6, y + 3, r, 0, 7); c.fillStyle = 'rgba(0,0,0,0.28)'; c.fill();
-
-    var base, edge, ring;
-    if (k === 'white') { base = T.white; edge = T.whiteEdge; ring = 'rgba(120,100,60,0.45)'; }
-    else if (k === 'black') { base = T.black; edge = T.blackEdge; ring = 'rgba(255,255,255,0.22)'; }
-    else if (k === 'queen') { base = T.queen; edge = T.queenEdge; ring = 'rgba(255,255,255,0.35)'; }
-    else { base = 'rgba(255,255,255,0.9)'; edge = T.accent; ring = T.accent; }
-
-    if (k === 'striker') {
-      var sg = c.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
-      sg.addColorStop(0, 'rgba(255,255,255,0.98)'); sg.addColorStop(1, 'rgba(235,235,240,0.9)');
-      c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = sg; c.fill();
-      c.lineWidth = 3; c.strokeStyle = T.accent; c.stroke();
-      c.beginPath(); c.arc(x, y, r * 0.58, 0, 7); c.lineWidth = 2; c.strokeStyle = T.accent; c.globalAlpha = (alpha == null ? 1 : alpha) * 0.7; c.stroke();
-      c.beginPath(); c.arc(x, y, r * 0.16, 0, 7); c.fillStyle = T.accent; c.fill();
-    } else {
-      var rg = c.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
-      rg.addColorStop(0, lighten(base, k === 'black' ? 0.28 : 0.12)); rg.addColorStop(1, base);
-      c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = rg; c.fill();
-      c.lineWidth = 1.8; c.strokeStyle = edge; c.stroke();
-      c.beginPath(); c.arc(x, y, r * 0.66, 0, 7); c.lineWidth = 1.3; c.strokeStyle = ring; c.stroke();
-      c.beginPath(); c.arc(x, y, r * 0.3, 0, 7); c.stroke();
+  function grain(g, x, y, w, h, count, len, cA, cB, rnd) {
+    g.lineCap = 'round';
+    for (var i = 0; i < count; i++) {
+      var gx = x + rnd() * w, gy = y + rnd() * h, l = len * (0.4 + rnd());
+      g.strokeStyle = rnd() < 0.5 ? cA : cB;
+      g.lineWidth = 0.6 + rnd() * 1.3;
+      g.beginPath();
+      g.moveTo(gx, gy);
+      g.bezierCurveTo(gx + l * 0.3, gy + (rnd() - 0.5) * 3, gx + l * 0.7, gy + (rnd() - 0.5) * 3, gx + l, gy + (rnd() - 0.5) * 2);
+      g.stroke();
     }
-    c.restore();
   }
 
   function lighten(col, amt) {
@@ -171,8 +84,204 @@
     function f(v) { return Math.min(255, Math.round(v + (255 - v) * amt)); }
     return 'rgb(' + f(r) + ',' + f(g) + ',' + f(b) + ')';
   }
+  function darken(col, amt) {
+    var m = /^#([0-9a-f]{6})$/i.exec(col);
+    if (!m) return col;
+    var n = parseInt(m[1], 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    function f(v) { return Math.max(0, Math.round(v * (1 - amt))); }
+    return 'rgb(' + f(r) + ',' + f(g) + ',' + f(b) + ')';
+  }
 
-  /* view: { world, rot, striker:{x,y}|null, blocked, aim:{on,angle,power,trace}|null, fx:[], now } */
+  /* ---------------- static layer (board) ---------------- */
+
+  function buildStatic() {
+    if (!canvas || !canvas.width) return;
+    stat = root.document.createElement('canvas');
+    stat.width = canvas.width; stat.height = canvas.height;
+    var g = stat.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.setTransform(scale, 0, 0, scale, 0, 0);
+    var rnd = rng(7);
+
+    // --- wooden frame with grain
+    var gr = g.createLinearGradient(0, 0, TOTAL, TOTAL);
+    gr.addColorStop(0, lighten(T.frame1, 0.1)); gr.addColorStop(0.5, T.frame1); gr.addColorStop(1, T.frame2);
+    rr(g, 0, 0, TOTAL, TOTAL, 34); g.fillStyle = gr; g.fill();
+    g.save();
+    rr(g, 0, 0, TOTAL, TOTAL, 34); g.clip();
+    g.beginPath(); g.rect(FRAME - 6, FRAME - 6, S + 12, S + 12); g.rect(0, 0, TOTAL, TOTAL);
+    g.clip('evenodd');
+    grain(g, -40, 0, TOTAL + 80, TOTAL, 520, 340, 'rgba(0,0,0,0.075)', 'rgba(255,255,255,0.06)', rnd);
+    g.restore();
+    // bevels
+    g.lineWidth = 2.5; g.strokeStyle = 'rgba(255,255,255,0.28)'; rr(g, 2.5, 2.5, TOTAL - 5, TOTAL - 5, 32); g.stroke();
+    g.lineWidth = 2; g.strokeStyle = 'rgba(0,0,0,0.28)'; rr(g, 8, 8, TOTAL - 16, TOTAL - 16, 28); g.stroke();
+    // shadow where the frame meets the playing surface
+    var sg = g.createLinearGradient(0, FRAME - 10, 0, FRAME + 4);
+    sg.addColorStop(0, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(0,0,0,0.45)');
+    g.fillStyle = 'rgba(0,0,0,0.42)'; g.fillRect(FRAME - 6, FRAME - 6, S + 12, S + 12);
+
+    // --- playing surface
+    g.fillStyle = T.surface; g.fillRect(FRAME, FRAME, S, S);
+    g.save();
+    g.beginPath(); g.rect(FRAME, FRAME, S, S); g.clip();
+    grain(g, FRAME - 40, FRAME, S + 80, S, 300, 260, 'rgba(110,80,40,0.05)', 'rgba(255,255,255,0.09)', rnd);
+    var vg = g.createRadialGradient(TOTAL / 2, TOTAL / 2, S * 0.2, TOTAL / 2, TOTAL / 2, S * 0.78);
+    vg.addColorStop(0, 'rgba(255,255,255,0.14)'); vg.addColorStop(1, 'rgba(0,0,0,0.12)');
+    g.fillStyle = vg; g.fillRect(FRAME, FRAME, S, S);
+    // soft inner edge shadow on all four sides
+    var edge = 22, c0 = 'rgba(0,0,0,0.30)', c1 = 'rgba(0,0,0,0)', lg;
+    lg = g.createLinearGradient(0, FRAME, 0, FRAME + edge); lg.addColorStop(0, c0); lg.addColorStop(1, c1); g.fillStyle = lg; g.fillRect(FRAME, FRAME, S, edge);
+    lg = g.createLinearGradient(0, FRAME + S, 0, FRAME + S - edge); lg.addColorStop(0, c0); lg.addColorStop(1, c1); g.fillStyle = lg; g.fillRect(FRAME, FRAME + S - edge, S, edge);
+    lg = g.createLinearGradient(FRAME, 0, FRAME + edge, 0); lg.addColorStop(0, c0); lg.addColorStop(1, c1); g.fillStyle = lg; g.fillRect(FRAME, FRAME, edge, S);
+    lg = g.createLinearGradient(FRAME + S, 0, FRAME + S - edge, 0); lg.addColorStop(0, c0); lg.addColorStop(1, c1); g.fillStyle = lg; g.fillRect(FRAME + S - edge, FRAME, edge, S);
+    g.restore();
+
+    // --- markings
+    g.save();
+    g.translate(FRAME, FRAME);
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    g.strokeStyle = T.line; g.lineWidth = 2.4; g.globalAlpha = 0.78;
+    g.strokeRect(64, 64, S - 128, S - 128);
+    g.globalAlpha = 0.95; g.fillStyle = T.accent;
+    [[64, 64], [S - 64, 64], [64, S - 64], [S - 64, S - 64]].forEach(function (p) {
+      g.beginPath(); g.arc(p[0], p[1], 12, 0, 7); g.fill();
+      g.beginPath(); g.arc(p[0], p[1], 12, 0, 7); g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 1.4; g.stroke();
+    });
+
+    // baselines
+    g.strokeStyle = T.line; g.lineWidth = 2.4;
+    [E.BASE_OFF, S - E.BASE_OFF].forEach(function (y) {
+      g.globalAlpha = 0.07; g.fillStyle = T.line;
+      rr(g, E.BASE_MIN - 26, y - 26, E.BASE_MAX - E.BASE_MIN + 52, 52, 26); g.fill();
+      g.globalAlpha = 0.78;
+      rr(g, E.BASE_MIN - 26, y - 26, E.BASE_MAX - E.BASE_MIN + 52, 52, 26); g.stroke();
+      g.fillStyle = T.accent; g.globalAlpha = 0.95;
+      [E.BASE_MIN, E.BASE_MAX].forEach(function (x) { g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill(); });
+    });
+
+    // centre rings + spokes
+    g.globalAlpha = 0.78; g.strokeStyle = T.line; g.lineWidth = 2.4;
+    g.beginPath(); g.arc(S / 2, S / 2, 106, 0, 7); g.stroke();
+    g.beginPath(); g.arc(S / 2, S / 2, 48, 0, 7); g.stroke();
+    for (var a = 0; a < 8; a++) {
+      var an = a * Math.PI / 4 + Math.PI / 8;
+      g.beginPath();
+      g.moveTo(S / 2 + Math.cos(an) * 58, S / 2 + Math.sin(an) * 58);
+      g.lineTo(S / 2 + Math.cos(an) * 98, S / 2 + Math.sin(an) * 98);
+      g.stroke();
+    }
+    g.fillStyle = T.accent; g.globalAlpha = 0.95;
+    g.beginPath(); g.arc(S / 2, S / 2, 10, 0, 7); g.fill();
+
+    // corner arrows
+    g.globalAlpha = 0.78; g.strokeStyle = T.line;
+    [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (c) {
+      function P(x, y) { return [c[0] ? S - x : x, c[1] ? S - y : y]; }
+      var p1 = P(96, 96), p2 = P(180, 180), l1 = P(152, 186), l2 = P(186, 152);
+      g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.stroke();
+      g.beginPath(); g.moveTo(l1[0], l1[1]); g.lineTo(p2[0], p2[1]); g.lineTo(l2[0], l2[1]); g.stroke();
+    });
+    g.restore();
+
+    // --- pockets (drawn last, they bite into the frame corner)
+    g.save();
+    g.translate(FRAME, FRAME);
+    E.POCKETS.forEach(function (p) {
+      var R0 = E.POCKET_R;
+      var halo = g.createRadialGradient(p[0], p[1], R0 - 2, p[0], p[1], R0 + 9);
+      halo.addColorStop(0, 'rgba(0,0,0,0.5)'); halo.addColorStop(1, 'rgba(0,0,0,0)');
+      g.beginPath(); g.arc(p[0], p[1], R0 + 9, 0, 7); g.fillStyle = halo; g.fill();
+      var rim = g.createLinearGradient(p[0] - R0, p[1] - R0, p[0] + R0, p[1] + R0);
+      rim.addColorStop(0, 'rgba(255,255,255,0.35)'); rim.addColorStop(1, 'rgba(0,0,0,0.5)');
+      g.beginPath(); g.arc(p[0], p[1], R0 + 2.5, 0, 7); g.fillStyle = rim; g.fill();
+      var hole = g.createRadialGradient(p[0] + 3, p[1] + 3, 2, p[0], p[1], R0);
+      hole.addColorStop(0, '#000'); hole.addColorStop(0.7, T.pocket); hole.addColorStop(1, darken(T.pocket === '#000' ? '#101010' : '#1b120b', 0));
+      g.beginPath(); g.arc(p[0], p[1], R0, 0, 7); g.fillStyle = hole; g.fill();
+      g.lineWidth = 2; g.strokeStyle = 'rgba(0,0,0,0.6)'; g.stroke();
+      // netting hint
+      g.lineWidth = 0.8; g.strokeStyle = 'rgba(255,255,255,0.08)';
+      g.beginPath(); g.arc(p[0], p[1], R0 * 0.66, 0, 7); g.stroke();
+      g.beginPath(); g.arc(p[0], p[1], R0 * 0.36, 0, 7); g.stroke();
+    });
+    g.restore();
+  }
+
+  /* ---------------- bodies ---------------- */
+
+  function shadow(x, y, r, alpha) {
+    var c = ctx, sx = x + r * 0.1, sy = y + r * 0.22;
+    var g = c.createRadialGradient(sx, sy, r * 0.25, sx, sy, r * 1.38);
+    g.addColorStop(0, 'rgba(0,0,0,' + (0.34 * alpha).toFixed(3) + ')');
+    g.addColorStop(0.62, 'rgba(0,0,0,' + (0.16 * alpha).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.beginPath(); c.arc(sx, sy, r * 1.4, 0, 7); c.fillStyle = g; c.fill();
+  }
+
+  function arc(c, x, y, r, a0, a1, w, col) {
+    c.beginPath(); c.arc(x, y, r, a0, a1); c.lineWidth = w; c.strokeStyle = col; c.lineCap = 'round'; c.stroke();
+  }
+
+  function drawCoin(k, x, y, r, alpha) {
+    var c = ctx, base, edge, groove, spec;
+    c.save();
+    c.globalAlpha = alpha;
+    if (k === 'white') { base = T.white; edge = T.whiteEdge; groove = 'rgba(120,100,60,0.40)'; spec = 'rgba(255,255,255,0.75)'; }
+    else if (k === 'black') { base = T.black; edge = T.blackEdge; groove = 'rgba(255,255,255,0.16)'; spec = 'rgba(255,255,255,0.32)'; }
+    else { base = T.queen; edge = T.queenEdge; groove = 'rgba(255,255,255,0.40)'; spec = 'rgba(255,255,255,0.5)'; }
+
+    var g = c.createRadialGradient(x - r * 0.38, y - r * 0.42, r * 0.08, x, y, r * 1.02);
+    g.addColorStop(0, lighten(base, k === 'black' ? 0.32 : 0.16));
+    g.addColorStop(0.55, base);
+    g.addColorStop(1, darken(base, k === 'white' ? 0.1 : 0.0));
+    c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = g; c.fill();
+    c.lineWidth = 1.7; c.strokeStyle = edge; c.stroke();
+    // grooves
+    arc(c, x, y, r * 0.72, 0, 7, 1.3, groove);
+    arc(c, x, y, r * 0.72 + 1.3, 0, 7, 0.7, k === 'black' ? 'rgba(0,0,0,0.5)' : 'rgba(255,255,255,0.45)');
+    if (k === 'queen') {
+      for (var i = 0; i < 6; i++) {
+        var a = i * Math.PI / 3;
+        c.beginPath(); c.arc(x + Math.cos(a) * r * 0.42, y + Math.sin(a) * r * 0.42, r * 0.11, 0, 7);
+        c.fillStyle = 'rgba(255,255,255,0.55)'; c.fill();
+      }
+      c.beginPath(); c.arc(x, y, r * 0.2, 0, 7); c.fillStyle = 'rgba(255,255,255,0.8)'; c.fill();
+    } else {
+      arc(c, x, y, r * 0.34, 0, 7, 1.1, groove);
+    }
+    // specular highlight
+    arc(c, x, y, r * 0.84, Math.PI * 1.08, Math.PI * 1.5, 1.8, spec);
+    c.restore();
+  }
+
+  function drawStriker(x, y, r, alpha, glow) {
+    var c = ctx;
+    c.save();
+    c.globalAlpha = alpha;
+    if (glow) { c.shadowColor = T.accent; c.shadowBlur = 16; }
+    var g = c.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+    g.addColorStop(0, 'rgba(255,255,255,0.99)'); g.addColorStop(0.7, 'rgba(238,240,246,0.96)'); g.addColorStop(1, 'rgba(206,210,222,0.96)');
+    c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = g; c.fill();
+    c.shadowBlur = 0;
+    c.lineWidth = 3; c.strokeStyle = T.accent; c.stroke();
+    arc(c, x, y, r * 0.62, 0, 7, 1.8, T.accent);
+    c.globalAlpha = alpha * 0.8;
+    c.lineWidth = 1.6; c.strokeStyle = T.accent; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(x - r * 0.32, y); c.lineTo(x + r * 0.32, y); c.moveTo(x, y - r * 0.32); c.lineTo(x, y + r * 0.32); c.stroke();
+    c.globalAlpha = alpha;
+    c.beginPath(); c.arc(x, y, r * 0.1, 0, 7); c.fillStyle = T.accent; c.fill();
+    arc(c, x, y, r * 0.84, Math.PI * 1.08, Math.PI * 1.5, 2, 'rgba(255,255,255,0.9)');
+    c.restore();
+  }
+
+  function drawBody(k, x, y, r, alpha, glow) {
+    if (k === 'striker') drawStriker(x, y, r, alpha == null ? 1 : alpha, glow);
+    else drawCoin(k, x, y, r, alpha == null ? 1 : alpha);
+  }
+
+  /* ---------------- frame ---------------- */
+
+  /* view: { world, rot, striker:{x,y}|null, blocked, aim:{...}|null, fx:[], now, off, hint } */
   function draw(v) {
     if (!ctx || !stat) return;
     rotNow = v.rot || 0;
@@ -185,63 +294,103 @@
     ctx.rotate(rotNow);
     ctx.translate(-S / 2, -S / 2);
 
-    var i, b;
+    var i, b, off = v.off || 0;
     var bodies = v.world ? v.world.bodies : [];
+
+    for (i = 0; i < bodies.length; i++) { b = bodies[i]; shadow(b.x + b.vx * off, b.y + b.vy * off, b.r, 1); }
+
     for (i = 0; i < bodies.length; i++) {
       b = bodies[i];
-      if (b.kind !== 'striker') drawBody(b.kind, b.x, b.y, b.r);
+      if (b.kind !== 'striker') drawBody(b.kind, b.x + b.vx * off, b.y + b.vy * off, b.r);
     }
     for (i = 0; i < bodies.length; i++) {
       b = bodies[i];
-      if (b.kind === 'striker') drawBody('striker', b.x, b.y, b.r);
+      if (b.kind === 'striker') drawBody('striker', b.x + b.vx * off, b.y + b.vy * off, b.r);
     }
 
-    // pocket animations
+    // pocket effects: ripple + coin spiralling into the hole
     if (v.fx) {
       for (i = 0; i < v.fx.length; i++) {
-        var f = v.fx[i], t = (v.now - f.t0) / 300;
+        var f = v.fx[i], t = (v.now - f.t0) / 380;
         if (t < 0 || t >= 1) continue;
-        var p = E.POCKETS[f.p], e = t * t;
-        drawBody(f.kind, f.x + (p[0] - f.x) * e, f.y + (p[1] - f.y) * e, E.COIN_R * (1 - 0.55 * t), 1 - t);
+        var p = E.POCKETS[f.p], e = t * t * (3 - 2 * t);
+        var px = f.x + (p[0] - f.x) * e, py = f.y + (p[1] - f.y) * e;
+        var rad = E.COIN_R * (1 - 0.5 * e);
+        shadow(px, py, rad, 1 - t);
+        drawBody(f.kind, px, py, rad, 1 - t * t);
+        ctx.beginPath(); ctx.arc(p[0], p[1], E.POCKET_R * (0.55 + 0.75 * t), 0, 7);
+        ctx.lineWidth = 3.2 * (1 - t) + 0.4;
+        ctx.strokeStyle = f.kind === 'striker' ? 'rgba(229,56,79,' + (0.7 * (1 - t)) + ')' : 'rgba(255,255,255,' + (0.55 * (1 - t)) + ')';
+        ctx.stroke();
       }
     }
 
     var st = v.striker;
     if (st) {
-      if (v.aim && v.aim.on) drawAim(st, v.aim);
+      var aiming = v.aim && v.aim.on;
+      if (v.hint && !aiming && !v.blocked) drawHint(st, v.now);
+      if (aiming) drawAim(st, v.aim, v.now);
       if (v.blocked) {
-        ctx.beginPath(); ctx.arc(st.x, st.y, E.STRIKER_R + 5, 0, 7);
+        ctx.beginPath(); ctx.arc(st.x, st.y, E.STRIKER_R + 6, 0, 7);
         ctx.lineWidth = 3; ctx.strokeStyle = '#e5384f'; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]);
       }
-      drawBody('striker', st.x, st.y, E.STRIKER_R, v.blocked ? 0.55 : 1);
+      shadow(st.x, st.y, E.STRIKER_R, v.blocked ? 0.5 : 1);
+      drawBody('striker', st.x, st.y, E.STRIKER_R, v.blocked ? 0.55 : 1, !!aiming);
     }
   }
 
-  function drawAim(st, aim) {
-    var c = ctx, dx = Math.cos(aim.angle), dy = Math.sin(aim.angle);
-    var tr = aim.trace;
+  /* gentle pulse + sideways chevrons: "this striker can be dragged" */
+  function drawHint(st, now) {
+    var c = ctx, k = (Math.sin(now / 340) + 1) / 2;
+    c.save();
+    c.beginPath(); c.arc(st.x, st.y, E.STRIKER_R + 5 + k * 4, 0, 7);
+    c.lineWidth = 2.4; c.strokeStyle = T.accent; c.globalAlpha = 0.55 - 0.3 * k; c.stroke();
+    var nudge = k * 5;
+    c.globalAlpha = 0.85; c.fillStyle = T.accent;
+    [-1, 1].forEach(function (d) {
+      var bx = st.x + d * (E.STRIKER_R + 20 + nudge);
+      c.beginPath();
+      c.moveTo(bx + d * 8, st.y); c.lineTo(bx - d * 2, st.y - 9); c.lineTo(bx - d * 2, st.y + 9);
+      c.closePath(); c.fill();
+    });
+    c.restore();
+  }
+
+  function drawAim(st, aim, now) {
+    var c = ctx, dx = Math.cos(aim.angle), dy = Math.sin(aim.angle), tr = aim.trace;
     if (aim.guide && tr) {
       c.save();
       c.lineCap = 'round';
-      c.setLineDash([2, 12]); c.lineWidth = 4.5; c.strokeStyle = T.accent; c.globalAlpha = 0.95;
-      c.beginPath(); c.moveTo(st.x + dx * 26, st.y + dy * 26); c.lineTo(tr.x, tr.y); c.stroke();
+      var x0 = st.x + dx * 30, y0 = st.y + dy * 30;
+      var lg = c.createLinearGradient(x0, y0, tr.x, tr.y);
+      lg.addColorStop(0, T.accent); lg.addColorStop(1, 'rgba(255,255,255,0.9)');
+      c.setLineDash([0.1, 13]); c.lineDashOffset = -(now / 28) % 13;
+      c.lineWidth = 5; c.strokeStyle = lg; c.globalAlpha = 0.95;
+      c.beginPath(); c.moveTo(x0, y0); c.lineTo(tr.x, tr.y); c.stroke();
       c.setLineDash([]);
       c.beginPath(); c.arc(tr.x, tr.y, E.STRIKER_R, 0, 7);
-      c.lineWidth = 2; c.globalAlpha = 0.7; c.stroke();
+      c.lineWidth = 2.2; c.strokeStyle = T.accent; c.globalAlpha = 0.75; c.setLineDash([5, 5]); c.stroke(); c.setLineDash([]);
       if (tr.kind === 'coin' && tr.hit) {
         var ox = tr.hit.x - tr.x, oy = tr.hit.y - tr.y, ol = Math.hypot(ox, oy) || 1;
-        c.setLineDash([2, 9]); c.lineWidth = 3.5; c.globalAlpha = 0.6;
-        c.beginPath(); c.moveTo(tr.hit.x, tr.hit.y); c.lineTo(tr.hit.x + ox / ol * 80, tr.hit.y + oy / ol * 80); c.stroke();
+        var ex = tr.hit.x + ox / ol * 90, ey = tr.hit.y + oy / ol * 90;
+        var cg = c.createLinearGradient(tr.hit.x, tr.hit.y, ex, ey);
+        cg.addColorStop(0, T.accent); cg.addColorStop(1, 'rgba(255,255,255,0)');
+        c.setLineDash([0.1, 10]); c.lineDashOffset = -(now / 36) % 10;
+        c.lineWidth = 4; c.strokeStyle = cg; c.globalAlpha = 0.9;
+        c.beginPath(); c.moveTo(tr.hit.x, tr.hit.y); c.lineTo(ex, ey); c.stroke();
       }
       c.restore();
     }
-    // pull indicator (behind the striker)
-    var len = 24 + aim.power * 96;
+    // pull bar (behind the striker) + power ring
+    var len = 20 + aim.power * 100, col = 'hsl(' + Math.round(130 - 130 * aim.power) + ',80%,50%)';
     c.save();
     c.lineCap = 'round';
-    c.lineWidth = 8;
-    c.strokeStyle = 'hsl(' + Math.round(130 - 130 * aim.power) + ',78%,48%)';
-    c.beginPath(); c.moveTo(st.x - dx * 26, st.y - dy * 26); c.lineTo(st.x - dx * (26 + len), st.y - dy * (26 + len)); c.stroke();
+    var bx = st.x - dx * 30, by = st.y - dy * 30, ex2 = st.x - dx * (30 + len), ey2 = st.y - dy * (30 + len);
+    c.lineWidth = 12; c.strokeStyle = 'rgba(0,0,0,0.18)'; c.beginPath(); c.moveTo(bx, by + 1.5); c.lineTo(ex2, ey2 + 1.5); c.stroke();
+    c.lineWidth = 9; c.strokeStyle = col; c.beginPath(); c.moveTo(bx, by); c.lineTo(ex2, ey2); c.stroke();
+    c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,0.55)'; c.beginPath(); c.moveTo(bx, by - 1.5); c.lineTo(ex2, ey2 - 1.5); c.stroke();
+    arc(c, st.x, st.y, E.STRIKER_R + 8, 0, 7, 3, 'rgba(0,0,0,0.12)');
+    arc(c, st.x, st.y, E.STRIKER_R + 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.02, aim.power), 4, col);
     c.restore();
   }
 

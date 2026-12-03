@@ -173,34 +173,35 @@
 
   function esc(t) { return String(t).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
 
-  function renderCard(el, c) {
+  function renderTray(el, c) {
     if (!c) { el.hidden = true; return; }
     el.hidden = false;
     el.classList.toggle('active', !!c.active);
     if (c.practice) {
-      el.innerHTML = '<div class="p-main"><div class="p-name">Practice</div><div class="p-sub">' + c.left + ' coin' + (c.left === 1 ? '' : 's') + ' left</div></div>' +
-        '<div class="p-stat"><b>' + c.shots + '</b><span>shots' + (c.penalty ? ' +' + c.penalty : '') + '</span></div>';
+      el.classList.add('stat-tray');
+      var lbl = c.practice === 'shots' ? 'shots' : 'left';
+      el.innerHTML = '<div class="t-big"><b>' + c.value + '</b><span>' + lbl + '</span>' +
+        (c.extra ? '<em>+' + c.extra + ' foul</em>' : '') + '</div>';
       return;
     }
+    el.classList.remove('stat-tray');
     var dots = '';
     for (var i = 0; i < c.total; i++) dots += '<i class="' + (i < c.left ? 'on' : '') + '"></i>';
-    var badge = c.queen === 'scored' ? '<span class="badge">Queen +3</span>' : c.queen === 'pending' ? '<span class="badge pending">Cover queen</span>' : '';
-    el.innerHTML = '<span class="chip ' + c.color + '"></span><div class="p-main"><div class="p-name">' + esc(c.name) + '</div><div class="p-dots ' + c.color + '">' + dots + '</div></div>' + badge;
+    var q = c.queen === 'scored' ? '<span class="t-queen scored" title="Queen won">Q</span>'
+      : c.queen === 'pending' ? '<span class="t-queen pending" title="Cover the queen">Q</span>' : '<span class="t-queen"></span>';
+    el.innerHTML = '<span class="chip ' + c.color + '"></span>' +
+      '<div class="t-name"><span class="t-short">' + esc(c.short || '') + '</span><span class="t-full">' + esc(c.name) + '</span></div>' +
+      '<div class="t-dots ' + c.color + '">' + dots + '</div>' +
+      '<b class="t-count">' + c.left + '</b>' + q;
   }
 
   function onHud(h) {
     if (!h) return;
-    renderCard($('#card-top'), h.cards[0]);
-    renderCard($('#card-bottom'), h.cards[1]);
+    renderTray($('#tray-top'), h.cards[0]);
+    renderTray($('#tray-bottom'), h.cards[1]);
     $('#status').textContent = h.status;
-    $('#striker-row').classList.toggle('off', !h.canMove);
-    $('#striker-slider').disabled = !h.canMove;
-    $('#g-title').textContent = h.mode === 'cpu' ? 'vs Computer · ' + cap(h.difficulty) : h.mode === 'two' ? 'Two Players' : 'Practice';
-    syncSlider(h.norm);
-  }
-  function syncSlider(n) {
-    var sl = $('#striker-slider');
-    if (doc.activeElement !== sl || true) sl.value = Math.round(n * 1000);
+    $('#status').classList.toggle('empty', !h.status);
+    $('#g-title').textContent = h.mode === 'cpu' ? 'vs Computer \u00b7 ' + cap(h.difficulty) : h.mode === 'two' ? 'Two Players' : 'Practice';
   }
 
   function toast(text, kind) {
@@ -214,9 +215,11 @@
   }
 
   function layoutBoard() {
-    var w = $('#board-wrap');
-    var s = Math.floor(Math.min(w.clientWidth, w.clientHeight));
-    if (s > 60) Render.resize(s);
+    var play = $('#play'), tray = $('#tray-bottom');
+    var availW = play.clientWidth - 2 * ((tray.offsetWidth || 36) + 6);
+    var availH = play.clientHeight - $('#status').offsetHeight - 12;
+    var s = Math.floor(Math.min(availW, availH));
+    if (s > 60) { $('#game').style.setProperty('--bs', s + 'px'); Render.resize(s); }
   }
 
   function pauseGame() {
@@ -235,7 +238,6 @@
     Game.init($('#board'), {
       onHud: onHud,
       onToast: toast,
-      onStriker: syncSlider,
       onTurn: function (pl, st) {
         if (st.mode === 'two') toast(pl.name + '’s turn', 'info');
         else if (st.mode === 'cpu') toast(pl.ai ? 'Computer’s turn' : 'Your turn', 'info');
@@ -243,9 +245,6 @@
       },
       onOver: showResult
     });
-
-    var sl = $('#striker-slider');
-    sl.addEventListener('input', function () { Game.setStrikerNorm(sl.value / 1000); });
 
     $('#btn-pause').addEventListener('click', function () { click(); pauseGame(); });
     $('#p-resume').addEventListener('click', function () { click(); resumeGame(); });
@@ -259,7 +258,7 @@
     $('#r-again').addEventListener('click', function () { click(); modal('result', false); Game.restart(); layoutBoard(); });
     $('#r-menu').addEventListener('click', function () { click(); modal('result', false); Game.quit(); show('menu'); });
 
-    if (root.ResizeObserver) new root.ResizeObserver(layoutBoard).observe($('#board-wrap'));
+    if (root.ResizeObserver) new root.ResizeObserver(layoutBoard).observe($('#play'));
     root.addEventListener('resize', layoutBoard);
     root.addEventListener('orientationchange', function () { setTimeout(layoutBoard, 250); });
 
