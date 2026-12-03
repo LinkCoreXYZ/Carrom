@@ -316,6 +316,7 @@
   }
 
   function pDown(e) {
+    if (e.target && e.target.closest && e.target.closest('#slider-row')) return;    // the slider handles itself
     if (!canAim()) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (drag) return;                                                // ignore a second finger
@@ -406,6 +407,7 @@
     if (!st || phase !== 'place') return;
     strikerX = clamp(x, E.BASE_MIN, E.BASE_MAX);
     if (aim.on) updateTrace();
+    if (hooks.onStriker) hooks.onStriker(strikerNorm());
     var bl = E.strikerBlocked(world, strikerX, strikerY);
     if (bl !== lastBlocked) { lastBlocked = bl; emitHud(); }
   }

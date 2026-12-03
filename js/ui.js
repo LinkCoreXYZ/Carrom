@@ -192,6 +192,18 @@
     $('#status').textContent = h.status;
     $('#status').classList.toggle('empty', !h.status);
     $('#g-title').textContent = h.title;
+    var sl = $('#striker-slider');
+    sl.disabled = !h.canMove;
+    if (!sliding) sl.value = Math.round(h.norm * 1000);
+  }
+
+  var sliding = false;
+  function bindSlider() {
+    var sl = $('#striker-slider');
+    sl.addEventListener('input', function () { sliding = true; Game.setStrikerNorm(sl.value / 1000); });
+    var done = function () { sliding = false; };
+    sl.addEventListener('change', done); sl.addEventListener('pointerup', done); sl.addEventListener('pointercancel', done);
+    sl.addEventListener('pointerdown', function () { Sound.vibrate && Sound.vibrate(4); });
   }
 
   function toast(text, kind) {
@@ -207,7 +219,7 @@
   function layoutBoard() {
     var play = $('#play');
     var availW = play.clientWidth;
-    var availH = play.clientHeight - $('#status').offsetHeight - 12;
+    var availH = play.clientHeight - $('#status').offsetHeight - $('#slider-row').offsetHeight - 34;
     var s = Math.floor(Math.min(availW, availH));
     if (s > 60) { $('#game').style.setProperty('--bs', s + 'px'); Render.resize(s); }
   }
@@ -227,6 +239,7 @@
   function bindGame() {
     Game.init($('#board'), {
       onHud: onHud,
+      onStriker: function (n) { if (!sliding) $('#striker-slider').value = Math.round(n * 1000); },
       onToast: toast,
       onTurn: function (pl, st) {
         if (st.mode === 'two') toast(pl.name + '’s turn', 'info');
@@ -300,7 +313,7 @@
     setup = {
       mode: settings.setup.mode || 'cpu', rules: settings.setup.rules || 'classic', difficulty: settings.setup.difficulty || 'medium', color: settings.setup.color || 'white'
     };
-    bindSettings(); bindMenu(); bindGame(); bindConfirm();
+    bindSettings(); bindMenu(); bindGame(); bindSlider(); bindConfirm();
     applyAppearance();
     syncSetup(); syncSettings();
     $('#game').dataset.paused = '0';
