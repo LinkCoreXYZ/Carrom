@@ -42,7 +42,8 @@
   function candidates(st, w, lv) {
     var pl = st.players[st.turn], col = pl.color;
     var by = E.baselineY(pl.side), S = E.S, R = E.STRIKER_R, CR = E.COIN_R;
-    var targets = w.bodies.filter(function (b) { return b.kind === col || b.kind === 'queen'; });
+    var free = st.rules === 'freestyle';
+    var targets = w.bodies.filter(function (b) { return b.kind !== 'striker' && (free || b.kind === col || b.kind === 'queen'); });
     var xs = [];
     for (var x = E.BASE_MIN; x <= E.BASE_MAX; x += 24) xs.push(x);
     xs = xs.filter(function (px) { return !E.strikerBlocked(w, px, by); });
@@ -71,7 +72,7 @@
           var vs = vc / (1.425 * Math.max(o.cut, 0.3));        // striker speed at impact (mass 3 vs 1, e=0.9)
           var v1 = speedForDist(distForSpeed(vs) + o.d1);      // launch speed that still has vs left after d1
           var base = (v1 - 180) / (2300 - 180);
-          var h = o.cut - d2 / 2000 - o.d1 / 4000 + (t.kind === 'queen' ? 0.05 : 0);
+          var h = o.cut - d2 / 2000 - o.d1 / 4000 + (t.kind === 'queen' ? 0.05 : 0) + (free ? E.FREE[t.kind] / 400 : 0);
           lv.mult.forEach(function (m) {
             list.push({ x: o.x, angle: Math.atan2(o.uy, o.ux), power: clamp(base * m, 0.14, 1), h: h });
           });
@@ -112,6 +113,12 @@
 
   function score(st, sim) {
     var kinds = sim.kinds;
+    if (st.rules === 'freestyle') {
+      var pts = 0, bad = false;
+      kinds.forEach(function (k) { if (k === 'striker') bad = true; else pts += E.FREE[k]; });
+      if (bad) return -45;
+      return pts * 0.5 + (pts > 0 ? 6 : 0) + Math.min(sim.moved, 8) * 0.25 + Math.random() * 0.3;
+    }
     var col = st.players[st.turn].color, opp = col === 'white' ? 'black' : 'white';
     var own = 0, op = 0, q = false, foul = false;
     kinds.forEach(function (k) {

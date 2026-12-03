@@ -31,7 +31,7 @@
     vibration: true,
     aimGuide: true,
     flip: true,
-    setup: { mode: 'cpu', difficulty: 'medium', color: 'white' }
+    setup: { mode: 'cpu', rules: 'classic', difficulty: 'medium', color: 'white' }
   };
 
   function defaultStats() {

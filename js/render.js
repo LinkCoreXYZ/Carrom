@@ -329,13 +329,13 @@
     if (st) {
       var aiming = v.aim && v.aim.on;
       if (v.hint && !aiming && !v.blocked) drawHint(st, v.now);
-      if (aiming) drawAim(st, v.aim, v.now);
+      if (aiming) drawAim(st, v.aim, v.now, v.rot);
       if (v.blocked) {
         ctx.beginPath(); ctx.arc(st.x, st.y, E.STRIKER_R + 6, 0, 7);
         ctx.lineWidth = 3; ctx.strokeStyle = '#e5384f'; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]);
       }
       shadow(st.x, st.y, E.STRIKER_R, v.blocked ? 0.5 : 1);
-      drawBody('striker', st.x, st.y, E.STRIKER_R, v.blocked ? 0.55 : 1, !!aiming);
+      drawBody('striker', st.x, st.y, E.STRIKER_R, v.blocked ? 0.55 : 1, !!aiming || !!v.held);
     }
   }
 
@@ -356,7 +356,7 @@
     c.restore();
   }
 
-  function drawAim(st, aim, now) {
+  function drawAim(st, aim, now, rot) {
     var c = ctx, dx = Math.cos(aim.angle), dy = Math.sin(aim.angle), tr = aim.trace;
     if (aim.guide && tr) {
       c.save();
@@ -392,6 +392,15 @@
     arc(c, st.x, st.y, E.STRIKER_R + 8, 0, 7, 3, 'rgba(0,0,0,0.12)');
     arc(c, st.x, st.y, E.STRIKER_R + 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.02, aim.power), 4, col);
     c.restore();
+    if (aim.label) {                                   // power read-out, kept upright for the viewer
+      var lx = st.x - dx * (30 + len + 22), ly = st.y - dy * (30 + len + 22);
+      c.save(); c.translate(lx, ly); c.rotate(-(rot || 0));
+      c.font = '800 22px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.lineWidth = 5; c.strokeStyle = 'rgba(0,0,0,0.55)'; c.lineJoin = 'round';
+      var txt = Math.round(aim.power * 100) + '%';
+      c.strokeText(txt, 0, 0); c.fillStyle = '#fff'; c.fillText(txt, 0, 0);
+      c.restore();
+    }
   }
 
   /* client coordinates -> board coordinates (undoing the view rotation) */

@@ -190,15 +190,20 @@
 
   /* ---------------- rules ---------------- */
 
+  // Freestyle values: any coin can be pocketed by anyone.
+  var FREE = { white: 20, black: 10, queen: 50 };
+  var FREE_WIN = 160;                // more than half of the 320 points on the board wins on the spot
+
   function newState(setup) {
     var mode = setup.mode || 'cpu', players, turn = 0;
+    var rules = setup.rules === 'freestyle' ? 'freestyle' : 'classic';
     if (mode === 'cpu') {
-      var hc = setup.color === 'black' ? 'black' : 'white';
+      var hc = (rules === 'classic' && setup.color === 'black') ? 'black' : 'white';
       players = [
         { name: 'You', color: hc, side: 'bottom', ai: false },
         { name: 'Computer', color: hc === 'white' ? 'black' : 'white', side: 'top', ai: true }
       ];
-      turn = hc === 'white' ? 0 : 1;           // white breaks
+      turn = hc === 'white' ? 0 : 1;           // classic: white breaks; freestyle: you break
     } else if (mode === 'two') {
       players = [
         { name: 'Player 1', color: 'white', side: 'bottom', ai: false },
@@ -209,7 +214,8 @@
       players = [{ name: 'You', color: 'white', side: 'bottom', ai: false }];
     }
     return {
-      mode: mode, difficulty: setup.difficulty || 'medium', players: players, turn: turn,
+      mode: mode, rules: mode === 'practice' ? 'practice' : rules, score: [0, 0],
+      difficulty: setup.difficulty || 'medium', players: players, turn: turn,
       queen: { status: 'board', owner: -1 },        // board | pending | scored
       pocketed: { white: 0, black: 0, queen: 0 },
       shots: 0, penalty: 0, over: false, winner: -1, points: 0
@@ -245,6 +251,8 @@
       out.cont = true;
       return out;
     }
+
+    if (st.rules === 'freestyle') return resolveFreestyle(st, w, pocketed, out);
 
     var me = st.turn, col = st.players[me].color, opp = col === 'white' ? 'black' : 'white';
     var ownN = count(col), oppN = count(opp), queenDown = kinds.indexOf('queen') >= 0;
@@ -328,6 +336,37 @@
     return out;
   }
 
+  /* Freestyle: pocket any coin (white 20, black 10, queen 50). No queen cover. First past 160 points,
+     or the higher score once the board is clear, wins. A foul returns that shot's coins and costs 10 points. */
+  function resolveFreestyle(st, w, pocketed, out) {
+    var me = st.turn;
+    var coins = pocketed.filter(function (b) { return b.kind !== 'striker'; });
+    if (out.foul) {
+      coins.forEach(function (b) { spot(w, b.kind); });
+      var lost = Math.min(10, st.score[me]);
+      st.score[me] -= lost;
+      out.msgs.push({ text: 'Foul! Striker pocketed' + (coins.length ? ' \u2014 coins returned' : '') + (lost ? ' (\u221210)' : ''), k: 'bad' });
+    } else if (coins.length) {
+      var gain = 0, queen = false;
+      coins.forEach(function (b) {
+        gain += FREE[b.kind];
+        if (b.kind === 'queen') { st.pocketed.queen = 1; queen = true; } else st.pocketed[b.kind]++;
+      });
+      st.score[me] += gain;
+      out.ownKept = coins.length; out.queenScored = queen; out.cont = true;
+      out.msgs.push({ text: '+' + gain + (queen ? ' \u2014 Queen!' : ''), k: 'good' });
+    }
+    var left = w.bodies.filter(function (b) { return b.kind !== 'striker'; }).length;
+    var a = st.score[0], b2 = st.score[1] || 0;
+    if (a > FREE_WIN || b2 > FREE_WIN || left === 0) {
+      st.over = true; out.over = true; out.cont = false;
+      st.winner = a > b2 ? 0 : (b2 > a ? 1 : -1);
+      st.points = Math.max(a, b2);
+    }
+    if (!out.cont && !out.over) st.turn = 1 - st.turn;
+    return out;
+  }
+
   /* ---------------- save / restore ---------------- */
 
   function serialize(st, w) {
@@ -358,6 +397,6 @@
     newWorld: newWorld, addBody: addBody, clone: clone, baselineY: baselineY,
     strikerBlocked: strikerBlocked, isMoving: isMoving, stopAll: stopAll, fire: fire, shotSpeed: shotSpeed,
     step: step, trace: trace, freeSpot: freeSpot,
-    newState: newState, resolve: resolve, serialize: serialize, restore: restore
+    FREE: FREE, FREE_WIN: FREE_WIN, newState: newState, resolve: resolve, serialize: serialize, restore: restore
   };
 })(typeof window !== 'undefined' ? window : globalThis);

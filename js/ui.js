@@ -7,7 +7,7 @@
   function $$(s, r) { return Array.prototype.slice.call((r || doc).querySelectorAll(s)); }
 
   var settings = null, current = 'splash', installEvt = null;
-  var setup = { mode: 'cpu', difficulty: 'medium', color: 'white' };
+  var setup = { mode: 'cpu', rules: 'classic', difficulty: 'medium', color: 'white' };
   var toastTimer = null, confirmCb = null, mq = null;
 
   /* ---------- screens ---------- */
@@ -88,7 +88,8 @@
     b.hidden = !has;
     if (has) {
       var g = Store.loadGame(), s = g && g.data && g.data.st;
-      var label = !s ? '' : s.mode === 'cpu' ? 'vs Computer · ' + cap(s.difficulty) : s.mode === 'two' ? 'Two Players' : 'Practice';
+      var rl = s && s.rules === 'freestyle' ? 'Freestyle' : 'Classic';
+      var label = !s ? '' : s.mode === 'cpu' ? rl + ' · vs Computer · ' + cap(s.difficulty) : s.mode === 'two' ? rl + ' · Two Players' : 'Practice';
       $('#m-continue-sub').textContent = label;
     }
     var inst = !!installEvt;
@@ -98,10 +99,13 @@
 
   function syncSetup() {
     $$('#seg-mode button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === setup.mode); });
+    $$('#seg-rules button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === setup.rules); });
     $$('#seg-diff button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === setup.difficulty); });
     $$('#seg-color button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === setup.color); });
-    $('#row-diff').hidden = $('#row-color').hidden = setup.mode !== 'cpu';
-    $('#setup-hint').textContent = setup.mode === 'cpu' ? 'White always breaks first.'
+    $('#row-rules').hidden = setup.mode === 'practice';
+    $('#row-diff').hidden = setup.mode !== 'cpu';
+    $('#row-color').hidden = setup.mode !== 'cpu' || setup.rules === 'freestyle';
+    $('#setup-hint').textContent = setup.mode === 'cpu' ? (setup.rules === 'freestyle' ? '19 coins, any coin scores. First past 160 wins.' : '19 coins: 9 white, 9 black and the Queen. White breaks first.')
       : setup.mode === 'two' ? 'Pass the device between turns. The board turns to face the shooter.'
         : 'Pocket every coin in as few shots as you can.';
   }
@@ -118,7 +122,7 @@
     $('#m-about').addEventListener('click', function () { click(); show('about'); });
     $$('[data-back]').forEach(function (b) { b.addEventListener('click', back); });
 
-    [['seg-mode', 'mode'], ['seg-diff', 'difficulty'], ['seg-color', 'color']].forEach(function (p) {
+    [['seg-mode', 'mode'], ['seg-rules', 'rules'], ['seg-diff', 'difficulty'], ['seg-color', 'color']].forEach(function (p) {
       $$('#' + p[0] + ' button').forEach(function (b) {
         b.addEventListener('click', function () { click(); setup[p[1]] = b.dataset.v; syncSetup(); });
       });
@@ -173,35 +177,21 @@
 
   function esc(t) { return String(t).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
 
-  function renderTray(el, c) {
-    if (!c) { el.hidden = true; return; }
-    el.hidden = false;
-    el.classList.toggle('active', !!c.active);
-    if (c.practice) {
-      el.classList.add('stat-tray');
-      var lbl = c.practice === 'shots' ? 'shots' : 'left';
-      el.innerHTML = '<div class="t-big"><b>' + c.value + '</b><span>' + lbl + '</span>' +
-        (c.extra ? '<em>+' + c.extra + ' foul</em>' : '') + '</div>';
-      return;
-    }
-    el.classList.remove('stat-tray');
-    var dots = '';
-    for (var i = 0; i < c.total; i++) dots += '<i class="' + (i < c.left ? 'on' : '') + '"></i>';
-    var q = c.queen === 'scored' ? '<span class="t-queen scored" title="Queen won">Q</span>'
-      : c.queen === 'pending' ? '<span class="t-queen pending" title="Cover the queen">Q</span>' : '<span class="t-queen"></span>';
-    el.innerHTML = '<span class="chip ' + c.color + '"></span>' +
-      '<div class="t-name"><span class="t-short">' + esc(c.short || '') + '</span><span class="t-full">' + esc(c.name) + '</span></div>' +
-      '<div class="t-dots ' + c.color + '">' + dots + '</div>' +
-      '<b class="t-count">' + c.left + '</b>' + q;
+  function renderScores(h) {
+    var el = $('#score-line');
+    el.innerHTML = h.scores.map(function (c) {
+      var chip = c.color ? '<i class="sc-chip ' + c.color + '"></i>' : '';
+      var q = c.queen === 'scored' ? '<i class="sc-q" title="Queen won">Q</i>' : c.queen === 'pending' ? '<i class="sc-q pend" title="Cover the Queen">Q</i>' : '';
+      return '<span class="sc' + (c.active ? ' active' : '') + '">' + chip + esc(c.name) + ': <b>' + esc(c.text) + '</b>' + q + '</span>';
+    }).join('');
   }
 
   function onHud(h) {
     if (!h) return;
-    renderTray($('#tray-top'), h.cards[0]);
-    renderTray($('#tray-bottom'), h.cards[1]);
+    renderScores(h);
     $('#status').textContent = h.status;
     $('#status').classList.toggle('empty', !h.status);
-    $('#g-title').textContent = h.mode === 'cpu' ? 'vs Computer \u00b7 ' + cap(h.difficulty) : h.mode === 'two' ? 'Two Players' : 'Practice';
+    $('#g-title').textContent = h.title;
   }
 
   function toast(text, kind) {
@@ -215,8 +205,8 @@
   }
 
   function layoutBoard() {
-    var play = $('#play'), tray = $('#tray-bottom');
-    var availW = play.clientWidth - 2 * ((tray.offsetWidth || 36) + 6);
+    var play = $('#play');
+    var availW = play.clientWidth;
     var availH = play.clientHeight - $('#status').offsetHeight - 12;
     var s = Math.floor(Math.min(availW, availH));
     if (s > 60) { $('#game').style.setProperty('--bs', s + 'px'); Render.resize(s); }
@@ -280,7 +270,7 @@
   }
 
   function showResult(r) {
-    $('#r-badge').textContent = r.mode === 'practice' ? '✓' : (r.mode === 'cpu' && !r.win ? '✕' : '★');
+    $('#r-badge').textContent = r.mode === 'practice' ? '✓' : r.draw ? '=' : (r.mode === 'cpu' && !r.win ? '✕' : '★');
     $('#r-title').textContent = r.title;
     $('#r-sub').textContent = r.sub + (r.best ? ' — new best!' : '');
     $('#r-lines').innerHTML = r.lines.map(function (l) { return '<div><span>' + esc(l[0]) + '</span><span>' + esc(l[1]) + '</span></div>'; }).join('');
@@ -308,7 +298,7 @@
   function init() {
     settings = Store.getSettings();
     setup = {
-      mode: settings.setup.mode || 'cpu', difficulty: settings.setup.difficulty || 'medium', color: settings.setup.color || 'white'
+      mode: settings.setup.mode || 'cpu', rules: settings.setup.rules || 'classic', difficulty: settings.setup.difficulty || 'medium', color: settings.setup.color || 'white'
     };
     bindSettings(); bindMenu(); bindGame(); bindConfirm();
     applyAppearance();
